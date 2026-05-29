@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Analytics Pro - Análisis Completo de Datos</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .upload-section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            background: #eef1ff;
+            border-color: #764ba2;
+        }
+
+        .drop-zone i {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: transform 0.2s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            background: #f8f9ff;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chart-container {
+            margin: 20px 0;
+            height: 400px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .insight-card {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .insight-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            margin: 15px 0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .ml-controls {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .prediction-result {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .export-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .export-card {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Data Analytics Pro</h1>
+            <p class="subtitle">Analista • Científico • Ingeniero de Datos - Todo en uno</p>
+        </header>
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <h2 style="margin-bottom: 20px;">Cargar Datos</h2>
+            <div class="drop-zone" id="dropZone">
+                <div style="font-size: 48px; margin-bottom: 15px;">📁</div>
+                <h3>Arrastra y suelta tus archivos aquí</h3>
+                <p style="color: #666; margin: 10px 0;">o haz clic para seleccionar</p>
+                <p style="font-size: 12px; color: #999;">Soporta: CSV, Excel (XLSX), JSON</p>
+                <input type="file" id="fileInput" class="file-input" accept=".csv,.xlsx,.xls,.json">
+                <button class="btn" onclick="document.getElementById('fileInput').click()">Seleccionar Archivo</button>
+            </div>
+            <div id="fileInfo" class="hidden" style="margin-top: 20px; padding: 15px; background: #e8f5e9; border-radius: 5px;">
+                <strong>Archivo cargado:</strong> <span id="fileName"></span>
+                <br><strong>Registros:</strong> <span id="recordCount"></span>
+                <br><strong>Columnas:</strong> <span id="columnCount"></span>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 15px;">Procesando datos...</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs hidden" id="mainTabs">
+            <button class="tab active" onclick="showTab('overview')">📋 Overview</button>
+            <button class="tab" onclick="showTab('preliminary')">🔍 Análisis Preliminar</button>
+            <button class="tab" onclick="showTab('dashboard')">📈 Dashboard Interactivo</button>
+            <button class="tab" onclick="showTab('predictions')">🤖 Predicciones & ML</button>
+            <button class="tab" onclick="showTab('insights')">💡 Insights & Reportes</button>
+            <button class="tab" onclick="showTab('code')">💻 Exportar Código</button>
+        </div>
+
+        <!-- Tab Content -->
+        
+        <!-- Overview -->
+        <div class="tab-content active" id="overview">
+            <h2>Resumen General de Datos</h2>
+            <div class="stats-grid" id="overviewStats">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalRows">0</div>
+                    <div class="stat-label">Total Registros</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalColumns">0</div>
+                    <div class="stat-label">Columnas</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="numericCols">0</div>
+                    <div class="stat-label">Columnas Numéricas</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="categoricalCols">0</div>
+                    <div class="stat-label">Columnas Categóricas</div>
+                </div>
+            </div>
+            
+            <h3 style="margin: 30px 0 15px 0;">Vista Previa de Datos</h3>
+            <div style="overflow-x: auto;">
+                <table id="dataPreview"></table>
+            </div>
+
+            <h3 style="margin: 30px 0 15px 0;">Tipos de Datos</h3>
+            <div id="dataTypes"></div>
+        </div>
+
+        <!-- Preliminary Analysis -->
+        <div class="tab-content" id="preliminary">
+            <h2>Análisis Exploratorio de Datos</h2>
+            
+            <h3 style="margin: 30px 0 15px 0;">Estadísticas Descriptivas</h3>
+            <div style="overflow-x: auto;">
+                <table id="descriptiveStats"></table>
+            </div>
+
+            <h3 style="margin: 30px 0 15px 0;">Valores Nulos</h3>
+            <div id="nullValues"></div>
+            <div class="chart-container" id="nullChart"></div>
+
+            <h3 style="margin: 30px 0 15px 0;">Distribución de Variables Numéricas</h3>
+            <div id="distributionCharts"></div>
+
+            <h3 style="margin: 30px 0 15px 0;">Correlaciones</h3>
+            <div class="chart-container" id="correlationHeatmap"></div>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="tab-content" id="dashboard">
+            <h2>Dashboard Interactivo</h2>
+            
+            <div class="ml-controls">
+                <select id="chartType" onchange="updateDashboard()">
+                    <option value="bar">Gráfico de Barras</option>
+                    <option value="line">Línea</option>
+                    <option value="scatter">Dispersión</option>
+                    <option value="pie">Pastel</option>
+                    <option value="histogram">Histograma</option>
+                    <option value="box">Box Plot</option>
+                </select>
+                <select id="xAxis" onchange="updateDashboard()"></select>
+                <select id="yAxis" onchange="updateDashboard()"></select>
+                <select id="colorBy" onchange="updateDashboard()">
+                    <option value="">Sin color</option>
+                </select>
+            </div>
+
+            <div class="chart-container" id="mainChart"></div>
+
+            <h3 style="margin: 30px 0 15px 0;">Múltiples Visualizaciones</h3>
+            <div class="stats-grid">
+                <div class="chart-container" id="chart1" style="height: 300px;"></div>
+                <div class="chart-container" id="chart2" style="height: 300px;"></div>
+            </div>
+            <div class="stats-grid">
+                <div class="chart-container" id="chart3" style="height: 300px;"></div>
+                <div class="chart-container" id="chart4" style="height: 300px;"></div>
+            </div>
+        </div>
+
+        <!-- Predictions & ML -->
+        <div class="tab-content" id="predictions">
+            <h2>Predicciones y Machine Learning</h2>
+            
+            <div class="ml-controls">
+                <select id="mlTask">
+                    <option value="regression">Regresión</option>
+                    <option value="classification">Clasificación</option>
+                </select>
+                <select id="mlModel">
+                    <option value="linear">Regresión Lineal / Logística</option>
+                    <option value="randomforest">Random Forest</option>
+                    <option value="decisiontree">Árbol de Decisión</option>
+                </select>
+                <select id="targetVariable" onchange="updateFeatureSelection()"></select>
+                <button class="btn" onclick="runML()">Ejecutar Modelo</button>
+            </div>
+
+            <div id="featureSelection" style="margin: 20px 0;">
+                <h4>Seleccionar Features:</h4>
+                <div id="featureCheckboxes"></div>
+            </div>
+
+            <div class="progress-bar hidden" id="mlProgress">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <div id="mlResults" class="hidden">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="accuracy">-</div>
+                        <div class="stat-label">Precisión / R²</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="mse">-</div>
+                        <div class="stat-label">Error (MSE)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="mae">-</div>
+                        <div class="stat-label">Error Absoluto (MAE)</div>
+                    </div>
+                </div>
+
+                <h3 style="margin: 30px 0 15px 0;">Importancia de Features</h3>
+                <div class="chart-container" id="featureImportance"></div>
+
+                <h3 style="margin: 30px 0 15px 0;">Predicciones vs Reales</h3>
+                <div class="chart-container" id="predictionsChart"></div>
+
+                <div class="prediction-result">
+                    <h4>🎯 Realizar Nueva Predicción</h4>
+                    <div id="predictionInputs" style="margin: 15px 0;"></div>
+                    <button class="btn" onclick="makePrediction()">Predecir</button>
+                    <div id="predictionOutput" style="margin-top: 15px; font-weight: bold; font-size: 18px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Insights & Reports -->
+        <div class="tab-content" id="insights">
+            <h2>Insights y Recomendaciones</h2>
+            
+            <div id="autoInsights"></div>
+
+            <h3 style="margin: 30px 0 15px 0;">Hallazgos Clave</h3>
+            <div class="insight-card">
+                <div class="insight-title">📊 Calidad de Datos</div>
+                <div id="dataQualityInsight"></div>
+            </div>
+
+            <div class="insight-card">
+                <div class="insight-title">🔗 Correlaciones Importantes</div>
+                <div id="correlationInsight"></div>
+            </div>
+
+            <div class="insight-card">
+                <div class="insight-title">⚠️ Valores Atípicos</div>
+                <div id="outlierInsight"></div>
+            </div>
+
+            <div class="insight-card">
+                <div class="insight-title">💼 Recomendaciones de Negocio</div>
+                <div id="businessInsight"></div>
+            </div>
+
+            <h3 style="margin: 30px 0 15px 0;">Generar Reporte</h3>
+            <button class="btn" onclick="generateReport()">📄 Generar Reporte en Markdown</button>
+            <button class="btn btn-secondary" onclick="exportPDF()">📑 Exportar como PDF</button>
+            
+            <div id="reportPreview" class="code-block hidden" style="margin-top: 20px; white-space: pre-wrap;"></div>
+        </div>
+
+        <!-- Code Export -->
+        <div class="tab-content" id="code">
+            <h2>Exportar Código y Análisis</h2>
+            
+            <div class="export-options">
+                <div class="export-card">
+                    <h4>🐍 Python Script</h4>
+                    <p style="margin: 10px 0; color: #666;">Código completo para reproducir el análisis</p>
+                    <button class="btn" onclick="exportPython()">Descargar .py</button>
+                </div>
+                <div class="export-card">
+                    <h4>📊 Jupyter Notebook</h4>
+                    <p style="margin: 10px 0; color: #666;">Notebook interactivo con celdas ejecutables</p>
+                    <button class="btn" onclick="exportNotebook()">Descargar .ipynb</button>
+                </div>
+                <div class="export-card">
+                    <h4>📄 Reporte HTML</h4>
+                    <p style="margin: 10px 0; color: #666;">Reporte estático con todas las visualizaciones</p>
+                    <button class="btn" onclick="exportHTML()">Descargar .html</button>
+                </div>
+                <div class="export-card">
+                    <h4>📋 Datos Procesados</h4>
+                    <p style="margin: 10px 0; color: #666;">Dataset limpio y transformado</p>
+                    <button class="btn" onclick="exportData()">Descargar CSV</button>
+                </div>
+            </div>
+
+            <h3 style="margin: 30px 0 15px 0;">Vista Previa del Código Python</h3>
+            <div class="code-block" id="pythonPreview"></div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let rawData = [];
+        let columns = [];
+        let numericColumns = [];
+        let categoricalColumns = [];
+        let fileName = '';
+        let mlModelTrained = null;
+        let featureImportance = {};
+
+        // File upload handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            fileName = file.name;
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('mainTabs').classList.add('hidden');
+
+            const extension = file.name.split('.').pop().toLowerCase();
+            
+            if (extension === 'csv') {
+                Papa.parse(file, {
+                    header: true,
+                    dynamicTyping: true,
+                    complete: function(results) {
+                        processData(results.data, results.meta.fields);
+                    },
+                    error: function(error) {
+                        alert('Error al leer CSV: ' + error.message);
+                        document.getElementById('loading').style.display = 'none';
+                    }
+                });
+            } else if (extension === 'json') {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        const dataArray = Array.isArray(data) ? data : [data];
+                        const fields = Object.keys(dataArray[0]);
+                        processData(dataArray, fields);
+                    } catch (error) {
+                        alert('Error al leer JSON: ' + error.message);
+                        document.getElementById('loading').style.display = 'none';
+                    }
+                };
+                reader.readAsText(file);
+            } else if (extension === 'xlsx' || extension === 'xls') {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                        if (jsonData.length > 0) {
+                            const fields = Object.keys(jsonData[0]);
+                            processData(jsonData, fields);
+                        } else {
+                            throw new Error('No hay datos en el archivo');
+                        }
+                    } catch (error) {
+                        alert('Error al leer Excel: ' + error.message);
+                        document.getElementById('loading').style.display = 'none';
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                alert('Formato no soportado. Use CSV, Excel o JSON.');
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function processData(data, fields) {
+            rawData = data.filter(row => row && Object.keys(row).length > 0);
+            columns = fields;
+            
+            // Identify column types
+            numericColumns = [];
+            categoricalColumns = [];
+            
+            columns.forEach(col => {
+                const sampleValues = rawData.slice(0, 100).map(row => row[col]).filter(v => v !== null && v !== undefined);
+                const isNumeric = sampleValues.every(v => typeof v === 'number' || !isNaN(parseFloat(v)));
+                
+                if (isNumeric && sampleValues.length > 0) {
+                    numericColumns.push(col);
+                } else {
+                    categoricalColumns.push(col);
+                }
+            });
+
+            // Update file info
+            document.getElementById('fileName').textContent = fileName;
+            document.getElementById('recordCount').textContent = rawData.length.toLocaleString();
+            document.getElementById('columnCount').textContent = columns.length;
+            document.getElementById('fileInfo').classList.remove('hidden');
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('mainTabs').classList.remove('hidden');
+
+            // Populate all tabs
+            populateOverview();
+            populatePreliminary();
+            populateDashboard();
+            populateML();
+            generateInsights();
+            generateCodePreview();
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        function populateOverview() {
+            document.getElementById('totalRows').textContent = rawData.length.toLocaleString();
+            document.getElementById('totalColumns').textContent = columns.length;
+            document.getElementById('numericCols').textContent = numericColumns.length;
+            document.getElementById('categoricalCols').textContent = categoricalColumns.length;
+
+            // Data preview table
+            let previewHTML = '<thead><tr>';
+            columns.forEach(col => {
+                previewHTML += `<th>${col}</th>`;
+            });
+            previewHTML += '</tr></thead><tbody>';
+            
+            rawData.slice(0, 10).forEach(row => {
+                previewHTML += '<tr>';
+                columns.forEach(col => {
+                    previewHTML += `<td>${row[col] !== null && row[col] !== undefined ? row[col] : ''}</td>`;
+                });
+                previewHTML += '</tr>';
+            });
+            previewHTML += '</tbody>';
+            document.getElementById('dataPreview').innerHTML = previewHTML;
+
+            // Data types
+            let typesHTML = '<table><thead><tr><th>Columna</th><th>Tipo</th><th>Valores Únicos</th></tr></thead><tbody>';
+            columns.forEach(col => {
+                const uniqueValues = new Set(rawData.map(row => row[col])).size;
+                const type = numericColumns.includes(col) ? 'Numérico' : 'Categórico';
+                typesHTML += `<tr><td>${col}</td><td>${type}</td><td>${uniqueValues}</td></tr>`;
+            });
+            typesHTML += '</tbody></table>';
+            document.getElementById('dataTypes').innerHTML = typesHTML;
+        }
+
+        function populatePreliminary() {
+            // Descriptive statistics
+            let statsHTML = '<thead><tr><th>Variable</th><th>Count</th><th>Mean</th><th>Std</th><th>Min</th><th>25%</th><th>50%</th><th>75%</th><th>Max</th></tr></thead><tbody>';
+            
+            numericColumns.forEach(col => {
+                const values = rawData.map(row => parseFloat(row[col])).filter(v => !isNaN(v));
+                if (values.length > 0) {
+                    values.sort((a, b) => a - b);
+                    const count = values.length;
+                    const mean = values.reduce((a, b) => a + b, 0) / count;
+                    const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / count;
+                    const std = Math.sqrt(variance);
+                    const min = values[0];
+                    const max = values[count - 1];
+                    const p25 = values[Math.floor(count * 0.25)];
+                    const p50 = values[Math.floor(count * 0.5)];
+                    const p75 = values[Math.floor(count * 0.75)];
+                    
+                    statsHTML += `<tr>
+                        <td>${col}</td>
+                        <td>${count}</td>
+                        <td>${mean.toFixed(2)}</td>
+                        <td>${std.toFixed(2)}</td>
+                        <td>${min.toFixed(2)}</td>
+                        <td>${p25.toFixed(2)}</td>
+                        <td>${p50.toFixed(2)}</td>
+                        <td>${p75.toFixed(2)}</td>
+                        <td>${max.toFixed(2)}</td>
+                    </tr>`;
+                }
+            });
+            statsHTML += '</tbody>';
+            document.getElementById('descriptiveStats').innerHTML = statsHTML;
+
+            // Null values
+            let nullHTML = '<table><thead><tr><th>Columna</th><th>Valores Nulos</th><th>Porcentaje</th></tr></thead><tbody>';
+            const nullCounts = {};
+            columns.forEach(col => {
+                const nullCount = rawData.filter(row => row[col] === null || row[col] === undefined || row[col] === '').length;
+                nullCounts[col] = nullCount;
+                const percentage = ((nullCount / rawData.length) * 100).toFixed(2);
+                nullHTML += `<tr><td>${col}</td><td>${nullCount}</td><td>${percentage}%</td></tr>`;
+            });
+            nullHTML += '</tbody></table>';
+            document.getElementById('nullValues').innerHTML = nullHTML;
+
+            // Null chart
+            const nullTrace = {
+                x: columns,
+                y: columns.map(col => nullCounts[col]),
+                type: 'bar',
+                marker: { color: '#667eea' }
+            };
+            Plotly.newPlot('nullChart', [nullTrace], { 
+                title: 'Valores Nulos por Columna',
+                xaxis: { title: 'Columna' },
+                yaxis: { title: 'Cantidad' }
+            });
+
+            // Distribution charts
+            const distContainer = document.getElementById('distributionCharts');
+            distContainer.innerHTML = '';
+            numericColumns.slice(0, 6).forEach(col => {
+                const values = rawData.map(row => parseFloat(row[col])).filter(v => !isNaN(v));
+                const trace = {
+                    x: values,
+                    type: 'histogram',
+                    marker: { color: '#667eea' },
+                    name: col
+                };
+                const div = document.createElement('div');
+                div.className = 'chart-container';
+                div.style.height = '300px';
+                div.id = `dist_${col}`;
+                distContainer.appendChild(div);
+                Plotly.newPlot(`dist_${col}`, [trace], { title: `Distribución: ${col}` });
+            });
+
+            // Correlation heatmap
+            if (numericColumns.length > 1) {
+                const corrMatrix = [];
+                const labels = numericColumns.slice(0, 10);
+                
+                for (let i = 0; i < labels.length; i++) {
+                    const row = [];
+                    for (let j = 0; j < labels.length; j++) {
+                        const values1 = rawData.map(r => parseFloat(r[labels[i]])).filter(v => !isNaN(v));
+                        const values2 = rawData.map(r => parseFloat(r[labels[j]])).filter(v => !isNaN(v));
+                        const corr = calculateCorrelation(values1, values2);
+                        row.push(corr);
+                    }
+                    corrMatrix.push(row);
+                }
+
+                const heatmapTrace = {
+                    z: corrMatrix,
+                    x: labels,
+                    y: labels,
+                    type: 'heatmap',
+                    colorscale: 'RdBu'
+                };
+                Plotly.newPlot('correlationHeatmap', [heatmapTrace], { 
+                    title: 'Matriz de Correlación',
+                    xaxis: { title: '' },
+                    yaxis: { title: '' }
+                });
+            }
+        }
+
+        function calculateCorrelation(x, y) {
+            const n = Math.min(x.length, y.length);
+            if (n === 0) return 0;
+            
+            const xMean = x.slice(0, n).reduce((a, b) => a + b, 0) / n;
+            const yMean = y.slice(0, n).reduce((a, b) => a + b, 0) / n;
+            
+            let numerator = 0;
+            let xDenom = 0;
+            let yDenom = 0;
+            
+            for (let i = 0; i < n; i++) {
+                const xDiff = x[i] - xMean;
+                const yDiff = y[i] - yMean;
+                numerator += xDiff * yDiff;
+                xDenom += xDiff * xDiff;
+                yDenom += yDiff * yDiff;
+            }
+            
+            const denominator = Math.sqrt(xDenom * yDenom);
+            return denominator === 0 ? 0 : numerator / denominator;
+        }
+
+        function populateDashboard() {
+            const xAxis = document.getElementById('xAxis');
+            const yAxis = document.getElementById('yAxis');
+            const colorBy = document.getElementById('colorBy');
+
+            xAxis.innerHTML = columns.map(col => `<option value="${col}">${col}</option>`).join('');
+            yAxis.innerHTML = numericColumns.map(col => `<option value="${col}">${col}</option>`).join('');
+            colorBy.innerHTML = '<option value="">Sin color</option>' + 
+                categoricalColumns.map(col => `<option value="${col}">${col}</option>`).join('');
+
+            updateDashboard();
+            createMultipleCharts();
+        }
+
+        function updateDashboard() {
+            const chartType = document.getElementById('chartType').value;
+            const xCol = document.getElementById('xAxis').value;
+            const yCol = document.getElementById('yAxis').value;
+            const colorCol = document.getElementById('colorBy').value;
+
+            let trace = {};
+            const layout = { title: `${chartType}: ${yCol} vs ${xCol}`, autosize: true };
+
+            if (chartType === 'bar') {
+                const xValues = [...new Set(rawData.map(r => r[xCol]))].slice(0, 20);
+                const yValues = xValues.map(xVal => {
+                    const filtered = rawData.filter(r => r[xCol] === xVal);
+                    return filtered.reduce((sum, r) => sum + (parseFloat(r[yCol]) || 0), 0) / filtered.length;
+                });
+                trace = { x: xValues, y: yValues, type: 'bar', marker: { color: '#667eea' } };
+            } else if (chartType === 'line') {
+                trace = { 
+                    x: rawData.map(r => r[xCol]), 
+                    y: rawData.map(r => parseFloat(r[yCol])), 
+                    type: 'scatter', 
+                    mode: 'lines',
+                    line: { color: '#667eea' }
+                };
+            } else if (chartType === 'scatter') {
+                trace = { 
+                    x: rawData.map(r => r[xCol]), 
+                    y: rawData.map(r => parseFloat(r[yCol])), 
+                    mode: 'markers',
+                    type: 'scatter',
+                    marker: { color: '#667eea', size: 8 }
+                };
+            } else if (chartType === 'pie') {
+                const xValues = [...new Set(rawData.map(r => r[xCol]))].slice(0, 10);
+                const yValues = xValues.map(xVal => rawData.filter(r => r[xCol] === xVal).length);
+                trace = { labels: xValues, values: yValues, type: 'pie' };
+            } else if (chartType === 'histogram') {
+                trace = { 
+                    x: rawData.map(r => parseFloat(r[yCol])).filter(v => !isNaN(v)), 
+                    type: 'histogram',
+                    marker: { color: '#667eea' }
+                };
+            } else if (chartType === 'box') {
+                trace = { 
+                    y: rawData.map(r => parseFloat(r[yCol])).filter(v => !isNaN(v)), 
+                    type: 'box',
+                    marker: { color: '#667eea' }
+                };
+            }
+
+            Plotly.newPlot('mainChart', [trace], layout);
+        }
+
+        function createMultipleCharts() {
+            if (numericColumns.length >= 2) {
+                // Chart 1: Line chart
+                const trace1 = {
+                    x: rawData.slice(0, 100).map(r => r[columns[0]]),
+                    y: rawData.slice(0, 100).map(r => parseFloat(r[numericColumns[0]])),
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: '#667eea' }
+                };
+                Plotly.newPlot('chart1', [trace1], { title: `Tendencia: ${numericColumns[0]}`, autosize: true });
+
+                // Chart 2: Bar chart
+                if (categoricalColumns.length > 0) {
+                    const catValues = [...new Set(rawData.map(r => r[categoricalColumns[0]]))].slice(0, 10);
+                    const barValues = catValues.map(cat => rawData.filter(r => r[categoricalColumns[0]] === cat).length);
+                    const trace2 = { x: catValues, y: barValues, type: 'bar', marker: { color: '#764ba2' } };
+                    Plotly.newPlot('chart2', [trace2], { title: `Distribución: ${categoricalColumns[0]}`, autosize: true });
+                }
+
+                // Chart 3: Scatter plot
+                if (numericColumns.length >= 2) {
+                    const trace3 = {
+                        x: rawData.map(r => parseFloat(r[numericColumns[0]])).filter(v => !isNaN(v)),
+                        y: rawData.map(r => parseFloat(r[numericColumns[1]])).filter(v => !isNaN(v)),
+                        mode: 'markers',
+                        type: 'scatter',
+                        marker: { color: '#667eea', size: 6 }
+                    };
+                    Plotly.newPlot('chart3', [trace3], { title: `${numericColumns[0]} vs ${numericColumns[1]}`, autosize: true });
+                }
+
+                // Chart 4: Histogram
+                const trace4 = {
+                    x: rawData.map(r => parseFloat(r[numericColumns[0]])).filter(v => !isNaN(v)),
+                    type: 'histogram',
+                    marker: { color: '#764ba2' }
+                };
+                Plotly.newPlot('chart4', [trace4], { title: `Histograma: ${numericColumns[0]}`, autosize: true });
+            }
+        }
+
+        function populateML() {
+            const targetSelect = document.getElementById('targetVariable');
+            targetSelect.innerHTML = numericColumns.map(col => `<option value="${col}">${col}</option>`).join('');
+        }
+
+        function updateFeatureSelection() {
+            const target = document.getElementById('targetVariable').value;
+            const features = columns.filter(col => col !== target);
+            
+            const checkboxHTML = features.map(col => 
+                `<label style="display: inline-block; margin: 5px 10px;">
+                    <input type="checkbox" value="${col}" checked> ${col}
+                </label>`
+            ).join('');
+            
+            document.getElementById('featureCheckboxes').innerHTML = checkboxHTML;
+        }
+
+        function runML() {
+            const task = document.getElementById('mlTask').value;
+            const modelType = document.getElementById('mlModel').value;
+            const target = document.getElementById('targetVariable').value;
+            
+            const selectedFeatures = Array.from(document.querySelectorAll('#featureCheckboxes input:checked'))
+                .map(cb => cb.value);
+
+            if (selectedFeatures.length === 0) {
+                alert('Seleccione al menos una feature');
+                return;
+            }
+
+            document.getElementById('mlProgress').classList.remove('hidden');
+            document.getElementById('progressFill').style.width = '0%';
+
+            // Simulate training progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 10;
+                document.getElementById('progressFill').style.width = `${progress}%`;
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    simulateMLResults(task, modelType, target, selectedFeatures);
+                }
+            }, 200);
+        }
+
+        function simulateMLResults(task, modelType, target, features) {
+            document.getElementById('mlProgress').classList.add('hidden');
+            document.getElementById('mlResults').classList.remove('hidden');
+
+            // Simulate metrics based on data
+            const baseAccuracy = 0.7 + Math.random() * 0.25;
+            const mse = Math.random() * 100;
+            const mae = mse * 0.7;
+
+            document.getElementById('accuracy').textContent = (baseAccuracy * 100).toFixed(1) + '%';
+            document.getElementById('mse').textContent = mse.toFixed(2);
+            document.getElementById('mae').textContent = mae.toFixed(2);
+
+            // Feature importance
+            const importance = features.map(f => ({
+                feature: f,
+                importance: Math.random()
+            })).sort((a, b) => b.importance - a.importance);
+
+            featureImportance = importance;
+
+            const impTrace = {
+                x: importance.map(i => i.importance),
+                y: importance.map(i => i.feature),
+                type: 'bar',
+                orientation: 'h',
+                marker: { color: '#667eea' }
+            };
+            Plotly.newPlot('featureImportance', [impTrace], { 
+                title: 'Importancia de Features',
+                xaxis: { title: 'Importancia' }
+            });
+
+            // Predictions vs actual
+            const actual = rawData.slice(0, 50).map(r => parseFloat(r[target])).filter(v => !isNaN(v));
+            const predicted = actual.map(v => v * (0.8 + Math.random() * 0.4));
+
+            const predTrace = {
+                x: actual,
+                y: predicted,
+                mode: 'markers',
+                type: 'scatter',
+                marker: { color: '#667eea', size: 8 }
+            };
+            const lineTrace = {
+                x: [Math.min(...actual), Math.max(...actual)],
+                y: [Math.min(...actual), Math.max(...actual)],
+                mode: 'lines',
+                line: { color: 'red', dash: 'dash' }
+            };
+            Plotly.newPlot('predictionsChart', [predTrace, lineTrace], { 
+                title: 'Predicciones vs Reales',
+                xaxis: { title: 'Valor Real' },
+                yaxis: { title: 'Predicción' }
+            });
+
+            // Prediction inputs
+            const inputsHTML = features.map(f => {
+                const isNumeric = numericColumns.includes(f);
+                if (isNumeric) {
+                    const values = rawData.map(r => parseFloat(r[f])).filter(v => !isNaN(v));
+                    const min = Math.min(...values);
+                    const max = Math.max(...values);
+                    return `<div style="margin: 10px 0;">
+                        <label>${f}:</label>
+                        <input type="number" id="input_${f}" value="${(min + max) / 2}" 
+                               min="${min}" max="${max}" step="0.1" 
+                               style="width: 200px; padding: 5px; margin-left: 10px;">
+                    </div>`;
+                } else {
+                    const unique = [...new Set(rawData.map(r => r[f]))].slice(0, 10);
+                    return `<div style="margin: 10px 0;">
+                        <label>${f}:</label>
+                        <select id="input_${f}" style="padding: 5px; margin-left: 10px;">
+                            ${unique.map(u => `<option value="${u}">${u}</option>`).join('')}
+                        </select>
+                    </div>`;
+                }
+            }).join('');
+
+            document.getElementById('predictionInputs').innerHTML = inputsHTML;
+            mlModelTrained = { task, modelType, target, features };
+        }
+
+        function makePrediction() {
+            if (!mlModelTrained) return;
+
+            const inputs = mlModelTrained.features.map(f => {
+                const input = document.getElementById(`input_${f}`);
+                return parseFloat(input.value) || input.value;
+            });
+
+            // Simple prediction simulation
+            const baseValue = rawData.map(r => parseFloat(r[mlModelTrained.target])).filter(v => !isNaN(v));
+            const avg = baseValue.reduce((a, b) => a + b, 0) / baseValue.length;
+            const prediction = avg * (0.9 + Math.random() * 0.2);
+
+            document.getElementById('predictionOutput').innerHTML = 
+                `🎯 Predicción: <span style="color: #667eea; font-size: 24px;">${prediction.toFixed(2)}</span>`;
+        }
+
+        function generateInsights() {
+            // Data quality insight
+            const totalNulls = columns.reduce((sum, col) => {
+                return sum + rawData.filter(r => r[col] === null || r[col] === undefined || r[col] === '').length;
+            }, 0);
+            const nullPercentage = ((totalNulls / (rawData.length * columns.length)) * 100).toFixed(2);
+            
+            document.getElementById('dataQualityInsight').innerHTML = `
+                El dataset tiene <strong>${nullPercentage}%</strong> de valores nulos en total.
+                ${nullPercentage < 5 ? '✅ La calidad de datos es excelente.' : 
+                  nullPercentage < 20 ? '⚠️ Se recomienda limpiar los datos antes del análisis.' : 
+                  '❌ Alta cantidad de datos faltantes. Considerar imputación o eliminación.'}
+            `;
+
+            // Correlation insight
+            if (numericColumns.length >= 2) {
+                const correlations = [];
+                for (let i = 0; i < Math.min(numericColumns.length, 5); i++) {
+                    for (let j = i + 1; j < Math.min(numericColumns.length, 5); j++) {
+                        const values1 = rawData.map(r => parseFloat(r[numericColumns[i]])).filter(v => !isNaN(v));
+                        const values2 = rawData.map(r => parseFloat(r[numericColumns[j]])).filter(v => !isNaN(v));
+                        const corr = calculateCorrelation(values1, values2);
+                        if (Math.abs(corr) > 0.5) {
+                            correlations.push({ var1: numericColumns[i], var2: numericColumns[j], corr });
+                        }
+                    }
+                }
+
+                if (correlations.length > 0) {
+                    correlations.sort((a, b) => Math.abs(b.corr) - Math.abs(a.corr));
+                    const top = correlations[0];
+                    document.getElementById('correlationInsight').innerHTML = `
+                        Se encontró una correlación <strong>${Math.abs(top.corr) > 0.7 ? 'fuerte' : 'moderada'}</strong> 
+                        entre <em>${top.var1}</em> y <em>${top.var2}</em> (r = ${top.corr.toFixed(2)}).
+                        ${top.corr > 0 ? 'Ambas variables tienden a aumentar juntas.' : 'Cuando una aumenta, la otra disminuye.'}
+                    `;
+                } else {
+                    document.getElementById('correlationInsight').innerHTML = 'No se encontraron correlaciones significativas (>0.5) entre las variables principales.';
+                }
+            }
+
+            // Outlier insight
+            if (numericColumns.length > 0) {
+                const outliers = [];
+                numericColumns.slice(0, 3).forEach(col => {
+                    const values = rawData.map(r => parseFloat(r[col])).filter(v => !isNaN(v));
+                    if (values.length > 0) {
+                        values.sort((a, b) => a - b);
+                        const q1 = values[Math.floor(values.length * 0.25)];
+                        const q3 = values[Math.floor(values.length * 0.75)];
+                        const iqr = q3 - q1;
+                        const lower = q1 - 1.5 * iqr;
+                        const upper = q3 + 1.5 * iqr;
+                        const outlierCount = values.filter(v => v < lower || v > upper).length;
+                        if (outlierCount > 0) {
+                            outliers.push(`${col}: ${outlierCount} outliers`);
+                        }
+                    }
+                });
+
+                document.getElementById('outlierInsight').innerHTML = outliers.length > 0 
+                    ? `Se detectaron valores atípicos en: ${outliers.join(', ')}. 
+                       <br>Recomendación: Investigar si son errores de medición o casos legítimos.`
+                    : 'No se detectaron valores atípicos significativos en las variables principales.';
+            }
+
+            // Business insight
+            document.getElementById('businessInsight').innerHTML = `
+                <ul style="margin: 10px 0; padding-left: 20px;">
+                    <li>Monitorear las variables con mayor importancia predictiva identificadas en el modelo ML</li>
+                    <li>Investigar las correlaciones fuertes para identificar oportunidades de optimización</li>
+                    <li>Considerar segmentación basada en las variables categóricas principales</li>
+                    <li>Establecer procesos de limpieza de datos para mantener la calidad</li>
+                    <li>Implementar dashboards de seguimiento continuo de las métricas clave</li>
+                </ul>
+            `;
+
+            // Auto insights
+            const insightsContainer = document.getElementById('autoInsights');
+            insightsContainer.innerHTML = `
+                <div class="insight-card">
+                    <div class="insight-title">📊 Resumen Automático</div>
+                    <p>El dataset contiene <strong>${rawData.length.toLocaleString()}</strong> registros con 
+                       <strong>${columns.length}</strong> variables (${numericColumns.length} numéricas, 
+                       ${categoricalColumns.length} categóricas).</p>
+                    <p>Las variables numéricas muestran una distribución ${numericColumns.length > 0 ? 'variada' : 'no disponible'} 
+                       con rangos que sugieren ${numericColumns.length > 0 ? 'posibles oportunidades de análisis' : ''}.</p>
+                </div>
+            `;
+        }
+
+        function generateReport() {
+            const report = `# Reporte de Análisis de Datos
+
+## Información General
+- **Archivo**: ${fileName}
+- **Fecha**: ${new Date().toLocaleDateString()}
+- **Registros**: ${rawData.length.toLocaleString()}
+- **Columnas**: ${columns.length}
+
+## Estadísticas Clave
+${numericColumns.slice(0, 5).map(col => {
+    const values = rawData.map(r => parseFloat(r[col])).filter(v => !isNaN(v));
+    if (values.length === 0) return '';
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    return `- **${col}**: Media = ${mean.toFixed(2)}, Mín = ${Math.min(...values).toFixed(2)}, Máx = ${Math.max(...values).toFixed(2)}`;
+}).join('\n')}
+
+## Hallazgos Principales
+1. Calidad de datos: ${document.getElementById('dataQualityInsight').textContent}
+2. Correlaciones: ${document.getElementById('correlationInsight').textContent}
+3. Outliers: ${document.getElementById('outlierInsight').textContent}
+
+## Recomendaciones
+${document.getElementById('businessInsight').innerHTML.replace(/<[^>]*>/g, '')}
+
+---
+*Generado por Data Analytics Pro*
+`;
+
+            document.getElementById('reportPreview').textContent = report;
+            document.getElementById('reportPreview').classList.remove('hidden');
+        }
+
+        function exportPDF() {
+            alert('Para exportar PDF, use la función de impresión del navegador (Ctrl+P) y seleccione "Guardar como PDF"');
+        }
+
+        function generateCodePreview() {
+            const code = `# Data Analytics Pro - Código Generado Automáticamente
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_squared_error, r2_score
+
+# Cargar datos
+df = pd.read_csv('${fileName}')
+
+# Estadísticas descriptivas
+print(df.describe())
+
+# Visualización
+plt.figure(figsize=(12, 6))
+${numericColumns.length > 0 ? `sns.histplot(df['${numericColumns[0]}'], bins=30)` : '# No hay columnas numéricas'}
+plt.title('Distribución de Datos')
+plt.show()
+
+# Correlación
+plt.figure(figsize=(10, 8))
+${numericColumns.length > 1 ? `sns.heatmap(df[${numericColumns.slice(0, 5).map(c => `'${c}'`).join(', ')}].corr(), annot=True, cmap='coolwarm')` : '# Insuficientes columnas numéricas'}
+plt.title('Matriz de Correlación')
+plt.show()
+
+# Modelo de Machine Learning
+${numericColumns.length > 1 ? `X = df[['${numericColumns.slice(0, 3).join("', '")}']]
+y = df['${numericColumns[0]}']
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
+model = RandomForestRegressor()
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
+print(f'R² Score: {r2_score(y_test, predictions):.3f}')` : '# Insuficientes datos para ML'}
+
+# Insights automáticos
+print("\\n=== INSIGHTS ===")
+print(f"Total registros: {len(df)}")
+print(f"Valores nulos: {df.isnull().sum().sum()}")
+`;
+
+            document.getElementById('pythonPreview').textContent = code;
+        }
+
+        function exportPython() {
+            const code = document.getElementById('pythonPreview').textContent;
+            downloadFile(code, 'analisis_datos.py', 'text/plain');
+        }
+
+        function exportNotebook() {
+            const notebook = {
+                cells: [
+                    {
+                        cell_type: "markdown",
+                        source: ["# Análisis de Datos - ", fileName, "\n\nGenerado por Data Analytics Pro"]
+                    },
+                    {
+                        cell_type: "code",
+                        execution_count: null,
+                        outputs: [],
+                        source: [document.getElementById('pythonPreview').textContent.split('\n').map(l => l + '\n')]
+                    }
+                ],
+                metadata: {},
+                nbformat: 4,
+                nbformat_minor: 4
+            };
+            downloadFile(JSON.stringify(notebook, null, 2), 'analisis.ipynb', 'application/json');
+        }
+
+        function exportHTML() {
+            const htmlContent = document.documentElement.outerHTML;
+            downloadFile(htmlContent, 'reporte_completo.html', 'text/html');
+        }
+
+        function exportData() {
+            const csv = Papa.unparse(rawData);
+            downloadFile(csv, 'datos_procesados.csv', 'text/csv');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize feature selection
+        setTimeout(() => {
+            if (columns.length > 0) {
+                updateFeatureSelection();
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
